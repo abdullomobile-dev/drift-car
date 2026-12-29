@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Drift Car</title>
+<meta name="description" content="Дрифт-игра прямо в браузере: открытый город у моря, три трассы, поломки и автосервис.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23e2331f'/%3E%3Cpath d='M5 23C9 11 17 7 27 9M10 26c3-9 9-12 17-11' stroke='%23fffaf0' stroke-width='3.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/game.css?v=7sw5bj">
+</head>
+<body data-screen="load" data-world="autumn">
+<canvas id="view" aria-label="Игровая сцена"></canvas>
+
+<div id="hud" aria-hidden="true">
+  <div class="tl">
+    <div class="chip score"><small>Счёт</small><b id="total">0</b></div>
+    <div class="goal" id="goal"><i id="goalfill"></i><span></span><span></span><span></span></div>
+    <p id="goaltext"></p>
+  </div>
+  <div class="tr">
+    <div class="chip time"><small id="laplabel">Круг 1 из 2</small><b id="clock">0:00.0</b></div>
+  </div>
+  <div id="drift"><div class="pts"><b id="live">0</b><em id="mult">×1</em></div><div class="grace"><i id="grace"></i></div><div class="deg"><i id="needle"></i><span id="deg">0°</span></div></div>
+  <div id="pops"></div>
+  <div id="big"></div>
+  <p id="hint"></p>
+  <svg id="map" viewBox="0 0 150 150"><path class="b"/><path class="a"/><g id="mapzones"></g><path id="mapstart"/><path id="mapcar" d="M0-7L5 6L0 3L-5 6Z"/></svg>
+  <canvas id="mini" width="420" height="380"></canvas>
+  <p id="place"></p>
+  <canvas id="tach" width="480" height="330"></canvas>
+</div>
+<div id="tools">
+  <button id="b-sound" data-do="sound" title="Звук (B)" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l6 5V4L8 9z"/><path class="w" d="M17.5 8.5a5 5 0 0 1 0 7M20 6a9 9 0 0 1 0 12"/></svg></button>
+  <button id="b-cam" data-do="camera" title="Камера (C)" aria-label="Камера"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="10" rx="2"/><path d="M15 11l6-3v8l-6-3z"/></svg></button>
+  <button id="b-map" data-do="map" title="Карта города (M)" aria-label="Карта города"><svg viewBox="0 0 24 24"><path d="M3 6.5l6-2.5 6 2.5 6-2.5v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/></svg></button>
+  <button id="b-pause" data-do="pause" title="Пауза (Esc)" aria-label="Пауза"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+</div>
+
+<div id="touch">
+  <div class="steer"><svg viewBox="0 0 40 24"><path d="M14 4L5 12l9 8"/></svg><i></i><svg viewBox="0 0 40 24"><path d="M26 4l9 8-9 8"/></svg></div>
+  <div class="pedals"><button data-t="brake">Тормоз</button><button data-t="hand">Ручник</button><button data-t="gas">Газ</button></div>
+</div>
+
+<div id="glass" aria-hidden="true"></div>
+<main id="menu" class="panel">
+  <h1 class="logo">Drift <em>Car</em></h1>
+  <p class="lead" id="lead"></p>
+  <div class="seg mode" role="radiogroup" aria-label="Режим"><button role="radio" data-mode="free">Свободная езда</button><button role="radio" data-mode="race">Заезд на медаль</button></div>
+  <section class="spots">
+    <h2 id="where">Трасса</h2>
+    <div class="tracks" id="tracks" role="radiogroup" aria-label="Место"></div>
+    <div class="hours icons" role="radiogroup" aria-label="Время суток"></div>
+    <button id="b-rain" title="Дождь" aria-label="Дождь"><svg viewBox="0 0 24 24"><path d="M7 14.5a4 4 0 0 1-.4-8 5.6 5.6 0 0 1 10.7.9 3.6 3.6 0 0 1-.3 7.1M8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3"/></svg></button>
+  </section>
+  <section class="car">
+    <h2>Машина</h2>
+    <div class="pick"><button id="car-prev" aria-label="Предыдущая машина"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><div><b id="car-name"></b><span id="car-sub"></span></div><button id="car-next" aria-label="Следующая машина"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+    <dl id="bars"><div><dt>Мощность</dt><dd><i></i></dd></div><div><dt>Сцепление</dt><dd><i></i></dd></div><div><dt>Вёрткость</dt><dd><i></i></dd></div></dl>
+    <div class="paints" id="paints" role="radiogroup" aria-label="Цвет кузова"></div>
+    <div class="seg ways slim" role="radiogroup" aria-label="Режим машины"></div>
+  </section>
+  <button class="go" id="go">Поехали</button>
+  <p class="keys"><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> езда</span><span><kbd>Пробел</kbd> ручник</span><span><kbd>E</kbd> режим</span><span><kbd>M</kbd> карта</span><span><kbd>C</kbd> камера</span><span><kbd>N</kbd> дождь</span><span><kbd>R</kbd> на дорогу</span></p>
+  <p class="keys thumb">Слева руль, справа газ, тормоз и ручник. Удобнее держать телефон горизонтально.</p>
+</main>
+
+<div id="pause" class="panel" role="dialog" aria-label="Пауза">
+  <header><h1>Пауза</h1><p class="lead" id="p-where"></p></header>
+  <button class="go" id="p-go">Продолжить</button>
+  <button class="soft" id="p-again">Начать заново</button>
+  <section class="drive"><h2>Режим машины</h2><div class="ways" role="radiogroup" aria-label="Режим машины"></div><p id="way"></p></section>
+  <section class="seat"><h2>Посадка за рулём</h2><button id="s-zero">Сбросить</button>
+    <label><span>Высота</span><input type="range" min="-1" max="1" step="0.02" data-seat="0"></label>
+    <label><span>Ближе к рулю</span><input type="range" min="-1" max="1" step="0.02" data-seat="1"></label>
+    <label><span>Взгляд вверх</span><input type="range" min="-1" max="1" step="0.02" data-seat="2"></label></section>
+  <button class="card map" id="p-map" data-do="map"><b>Карта города</b><span class="sub sums" id="p-sum"></span></button>
+  <section class="clock"><h2>Время суток</h2><div class="hours photos" role="radiogroup" aria-label="Время суток"></div></section>
+  <section class="gfx sky"><h2>Погода</h2><div class="seg slim" role="radiogroup" aria-label="Погода"><button role="radio" data-rain="0">Ясно</button><button role="radio" data-rain="1">Дождь</button></div></section>
+  <section class="gfx"><h2>Графика</h2><div class="seg slim" role="radiogroup" aria-label="Графика"><button role="radio" data-pic="auto">Авто</button><button role="radio" data-pic="full">Полная</button></div><p id="card"></p></section>
+  <section class="how"><h2>Как дрифтить</h2><ol>
+    <li>Подъезжая к повороту, поверни руль и коротко нажми ручник.</li>
+    <li>Держи газ и руль в сторону поворота: угол сохраняется, пока ты на газу.</li>
+    <li>Отпусти руль, чтобы выпрямиться, или резко поверни в другую сторону для перекладки.</li>
+  </ol></section>
+  <div class="row"><button class="soft" id="p-menu">В меню</button><button class="soft sq" data-do="sound" title="Звук (B)" aria-label="Звук"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l6 5V4L8 9z"/><path class="w" d="M17.5 8.5a5 5 0 0 1 0 7M20 6a9 9 0 0 1 0 12"/></svg></button></div>
+</div>
+
+<div id="finish" class="panel" role="dialog" aria-label="Результат">
+  <div class="medal" id="medal"></div>
+  <h1 id="f-title">Финиш</h1>
+  <p class="sum"><b id="f-score">0</b><span id="f-rec"></span></p>
+  <div class="scale" id="f-scale"></div>
+  <dl class="stats" id="f-stats"></dl>
+  <button class="go" id="f-again">Ещё раз</button>
+  <button class="soft" id="f-menu">В меню</button>
+</div>
+
+<div id="atlas" role="dialog" aria-label="Карта города">
+  <svg id="a-net" aria-hidden="true"></svg>
+  <div id="a-pins"></div>
+  <header><h1>Карта города</h1><p class="sums" id="a-sum"></p></header>
+  <button id="a-close" title="Закрыть (M)" aria-label="Закрыть карту"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <p id="a-tip">Нажми на место — и ты уже там</p>
+</div>
+
+<div id="load" class="on"><div><b class="logo">Drift <em>Car</em></b><p id="loadtext">Загружаем игру</p><i></i></div></div>
+<noscript>Для игры нужен включённый JavaScript.</noscript>
+
+<script>window.onerror=function(){var t=document.getElementById('loadtext');if(t)t.innerHTML='Этот браузер слишком старый для игры.<br>Открой её в Chrome или в новом Edge.'}</script>
+<script src="lib/three.min.js"></script>
+<script src="game.js?v=rdn80r"></script>
+</body>
+</html>
